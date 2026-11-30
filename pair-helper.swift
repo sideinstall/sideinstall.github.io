@@ -275,8 +275,8 @@ func listenForPage(attempt: Int = 1) {
         case .ready:
             say("Sideinstall Web mDNS relay (Swift, link version 1)")
             let addresses = localAddresses()
-            say(addresses.isEmpty ? "Enter this device's Wi-Fi IPv4 address in the page."
-                                  : "Enter this device's address in the page: \(addresses.joined(separator: " or "))")
+            say(addresses.isEmpty ? "Enter this device's Wi-Fi IPv4 address in the page (port \(pagePort))."
+                                  : "Enter this device's address in the page: \(addresses.map { "\($0):\(pagePort)" }.joined(separator: " or "))")
             say("Waiting for the page… (Ctrl+C or Stop to quit)")
         case .failed(let error):
             listener.cancel()

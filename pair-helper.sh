@@ -101,9 +101,10 @@ EOF
   [ -n "$addresses" ] || addresses=$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2}' | sed 's/addr://')
   echo "Sideinstall Web mDNS relay (shell, link version 1)"
   if [ -n "$addresses" ]; then
-    echo "Enter this machine's address in the page:" $addresses
+    # printf repeats its format for each address: "a:50891 b:50891".
+    echo "Enter this machine's address in the page:" $(printf "%s:$page_port " $addresses)
   else
-    echo "Enter this machine's Wi-Fi/LAN IPv4 address in the page."
+    echo "Enter this machine's Wi-Fi/LAN IPv4 address in the page (port $page_port)."
   fi
   echo "Waiting for the page… (Ctrl+C to quit)"
 
