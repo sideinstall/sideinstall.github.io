@@ -14,6 +14,10 @@ case "$os-$arch" in
   Linux-x86_64 | Linux-amd64) file=pair-helper-linux-x86_64 ;;
   Linux-aarch64 | Linux-arm64) file=pair-helper-linux-aarch64 ;;
   Darwin-*) file=pair-helper-macos ;;
+  MINGW* | MSYS* | CYGWIN*)
+    echo "On Windows, download https://sideinstall.github.io/helper.exe and double-click it." >&2
+    exit 1
+    ;;
   *)
     echo "No pair-helper build for $os $arch. Use the shell version (needs socat):" >&2
     echo "  curl -fsSL https://sideinstall.github.io/pair-helper.sh | sh" >&2
