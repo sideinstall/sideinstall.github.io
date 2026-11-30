@@ -13,7 +13,7 @@ To pair, iOS's Settings › Privacy & Security › Developer Mode › "Pair with
 | [`pair-helper.sh`](pair-helper.sh) | Linux, a Linux VM with bridged networking, Android Termux, WSL1 (not WSL2: its NAT hides it from the LAN), macOS | `curl -fsSL https://sideinstall.github.io/pair-helper.sh \| sh`, or paste the file into a terminal. Needs `socat`. |
 | [`pair-helper.swift`](pair-helper.swift) | macOS; iPad with Swift Playgrounds | Mac: `curl -fsSLO https://sideinstall.github.io/pair-helper.swift && swift pair-helper.swift`. iPad: paste it into a new playground and run it (untested; it needs Local Network access). |
 
-Both listen on TCP 50891 for the page. The shell version also listens on 50890 for the iPhone and sends the page's raw mDNS packet to 224.0.0.251:5353. The Swift version announces through the system's Bonjour on a port the system picks. The page reaches the helper through its connection (a Wisp relay, or Tailscale with a subnet route or exit node to this network).
+Both listen on TCP 50891 for the page, over IPv4 and IPv6 (the shell version when the machine has IPv6), and print the addresses to type (`IP:50891`, `[IPv6]:50891`). A page that reaches the helper over IPv6 gets an AAAA record in the announcement, so the iPhone connects over IPv6 too. The shell version also listens on 50890 for the iPhone and sends the page's raw mDNS packet to 224.0.0.251:5353. The Swift version announces through the system's Bonjour on a port the system picks. The page reaches the helper through its connection (a Wisp relay, or Tailscale with a subnet route or exit node to this network).
 
 ## Build output
 

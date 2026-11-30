@@ -230,22 +230,36 @@ final class Session {
 
 // MARK: - Main
 
-func localAddresses() -> [String] {
-    var out: [String] = []
+/// This device's addresses as the page should type them: IPv4 ones
+/// ("192.168.1.10:50891") and global IPv6 ones ("[2001:db8::10]:50891", for
+/// a page that reaches the helper over IPv6).
+func localAddresses() -> (v4: [String], v6: [String]) {
+    var v4: [String] = []
+    var v6: [String] = []
     var list: UnsafeMutablePointer<ifaddrs>?
-    guard getifaddrs(&list) == 0 else { return out }
+    guard getifaddrs(&list) == 0 else { return (v4, v6) }
     defer { freeifaddrs(list) }
     var cursor = list
     while let entry = cursor?.pointee {
         defer { cursor = entry.ifa_next }
-        guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+        guard let addr = entry.ifa_addr else { continue }
+        let family = Int32(addr.pointee.sa_family)
+        guard family == AF_INET || family == AF_INET6 else { continue }
         var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        if getnameinfo(addr, socklen_t(addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
-            let text = String(cString: host)
-            if !text.hasPrefix("127.") && !text.hasPrefix("169.254.") { out.append(text) }
+        guard getnameinfo(addr, socklen_t(addr.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else { continue }
+        let text = String(cString: host)
+        if family == AF_INET {
+            if !text.hasPrefix("127.") && !text.hasPrefix("169.254.") { v4.append("\(text):\(pagePort)") }
+        } else {
+            let lower = text.lowercased()
+            // Global addresses only: not loopback, link-local (fe80::/10) or scoped.
+            if lower != "::1" && !lower.hasPrefix("fe8") && !lower.hasPrefix("fe9") && !lower.hasPrefix("fea") && !lower.hasPrefix("feb") && !lower.contains("%") {
+                let entry = "[\(text)]:\(pagePort)"
+                if !v6.contains(entry) { v6.append(entry) }
+            }
         }
     }
-    return out
+    return (v4, v6)
 }
 
 var current: Session?
@@ -275,8 +289,12 @@ func listenForPage(attempt: Int = 1) {
         case .ready:
             say("Sideinstall Web mDNS relay (Swift, link version 1)")
             let addresses = localAddresses()
-            say(addresses.isEmpty ? "Enter this device's Wi-Fi IPv4 address in the page (port \(pagePort))."
-                                  : "Enter this device's address in the page: \(addresses.map { "\($0):\(pagePort)" }.joined(separator: " or "))")
+            say(addresses.v4.isEmpty ? "Enter this device's Wi-Fi IPv4 address in the page (port \(pagePort))."
+                                     : "Enter this device's address in the page: \(addresses.v4.joined(separator: " or "))")
+            // macOS lists temporary IPv6 addresses too; a few are enough.
+            if !addresses.v6.isEmpty {
+                say("  or over IPv6: \(addresses.v6.prefix(3).joined(separator: " or "))")
+            }
             say("Waiting for the page… (Ctrl+C or Stop to quit)")
         case .failed(let error):
             listener.cancel()

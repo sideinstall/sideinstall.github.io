@@ -55,7 +55,7 @@ if [ "$1" != 1 ]; then
   exit 0
 fi
 set -- $(rd 4 | od -An -tu1)
-iface="$1.$2.$3.$4"
+iface="$1.$2.$3.$4"   # 0.0.0.0: the page came over IPv6; use the default interface
 rd "$(u16)" > "$dir/announce"
 rd "$(u16)" > "$dir/goodbye"
 printf 'SIWA\001%s' 1
@@ -66,7 +66,7 @@ send() {
 }
 ( while :; do send "$dir/announce"; send "$dir/announce"; sleep 2; done ) &
 announcer=$!
-echo "Announcing on $iface. On the iPhone: Settings › Privacy & Security › Developer Mode › Pair with …" >&2
+echo "Announcing (interface $iface). On the iPhone: Settings › Privacy & Security › Developer Mode › Pair with …" >&2
 
 rm -f "$dir/up" "$dir/down"
 mkfifo "$dir/up" "$dir/down"
@@ -74,7 +74,7 @@ cat "$dir/up" &                 # iPhone → page
 up=$!
 cat <&3 > "$dir/down" &         # page → iPhone
 down=$!
-socat -d0 "TCP4-LISTEN:$device_port,reuseaddr,accept-timeout=600" "SYSTEM:sh '$dir/device.sh' '$dir'"
+socat -d0 "$TCP_LISTEN:$device_port,reuseaddr,accept-timeout=600$DUAL" "SYSTEM:sh '$dir/device.sh' '$dir'"
 { kill "$announcer" "$up" "$down"; wait "$announcer" "$up" "$down"; } 2>/dev/null
 send "$dir/goodbye"
 echo "Pairing connection closed. Waiting for the page again." >&2
@@ -84,7 +84,8 @@ EOF
   cat > "$dir/device.sh" <<'EOF'
 dir=$1
 exec 3<&0
-ip=${SOCAT_PEERADDR:-}
+# A dual-stack listener shows an IPv4 iPhone as ::ffff:a.b.c.d (maybe in brackets).
+ip=$(printf '%s' "${SOCAT_PEERADDR:-}" | sed -e 's/^\[//' -e 's/\]$//' -e 's/^::ffff://')
 echo "The iPhone connected from $ip. Type the code the page shows." >&2
 { printf 'SIWD'; printf "\\$(printf '%03o' "${#ip}")"; printf '%s' "$ip"; cat <&3; } > "$dir/up" &
 to_page=$!
@@ -95,14 +96,27 @@ while kill -0 "$to_page" 2>/dev/null && kill -0 "$to_iphone" 2>/dev/null; do sle
 kill "$to_page" "$to_iphone" 2>/dev/null
 EOF
 
+  # Listen on IPv4 and IPv6 when this machine has IPv6 (a page can reach the
+  # helper over IPv6, and an iPhone then connects to its IPv6 address).
+  if [ -e /proc/net/if_inet6 ] || ifconfig 2>/dev/null | grep -q 'inet6 '; then
+    TCP_LISTEN=TCP6-LISTEN DUAL=,ipv6only=0
+  else
+    TCP_LISTEN=TCP4-LISTEN DUAL=
+  fi
+  export TCP_LISTEN DUAL
+
   addresses=$( (ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1) ||
     true)
   [ -n "$addresses" ] || addresses=$(hostname -I 2>/dev/null)
   [ -n "$addresses" ] || addresses=$(ifconfig 2>/dev/null | awk '/inet / && $2 != "127.0.0.1" {print $2}' | sed 's/addr://')
+  # Stable addresses only: skip privacy (temporary) and deprecated ones.
+  addresses6=$( (ip -6 -o addr show scope global 2>/dev/null | grep -v -e temporary -e deprecated | awk '{print $4}' | cut -d/ -f1) || true)
+  [ -n "$addresses6" ] || addresses6=$(ifconfig 2>/dev/null | awk '/inet6 / && !/temporary|deprecated/ {print $2}' | grep -v -e '^fe[89ab]' -e '^::1$' -e '%')
   echo "Sideinstall Web mDNS relay (shell, link version 1)"
   if [ -n "$addresses" ]; then
     # printf repeats its format for each address: "a:50891 b:50891".
     echo "Enter this machine's address in the page:" $(printf "%s:$page_port " $addresses)
+    [ -z "$addresses6" ] || [ -z "$DUAL" ] || echo "  or over IPv6:" $(printf "[%s]:$page_port " $addresses6)
   else
     echo "Enter this machine's Wi-Fi/LAN IPv4 address in the page (port $page_port)."
   fi
@@ -110,7 +124,7 @@ EOF
 
   trap 'rm -rf "$dir"; exit 0' INT TERM
   while :; do
-    socat "TCP4-LISTEN:$page_port,reuseaddr" "SYSTEM:sh '$dir/page.sh' '$dir' $device_port" || {
+    socat "$TCP_LISTEN:$page_port,reuseaddr$DUAL" "SYSTEM:sh '$dir/page.sh' '$dir' $device_port" || {
       echo "Can't listen on port $page_port (is the helper already running?)."
       break
     }
