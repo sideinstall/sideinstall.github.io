@@ -1,5 +1,20 @@
 # sideinstall.github.io
 
-The built site of [Sideinstall Web](https://github.com/sideinstall/SideInstall), served at https://sideinstall.github.io.
+The site of [Sideinstall Web](https://github.com/sideinstall/SideInstall), served at https://sideinstall.github.io.
 
-Nothing here is edited by hand: it's the output of `scripts/publish-site.sh` in the SideInstall repository (`build.txt` says which commit). Source, issues and documentation live there. Publishing moves to GitHub Actions later.
+## The mDNS relay for pairing
+
+Two small files here are maintained by hand. Everything else is build output (see below).
+
+To pair, iOS's Settings › Privacy & Security › Developer Mode › "Pair with …" only lists a host announced over mDNS on the iPhone's own network, and the iPhone connects to that host. Safari can do neither, so a machine on the **same L2 network as the iPhone** (same Wi-Fi/LAN, multicast must reach it) runs one of these helpers. The helper announces what the page asks for and passes the iPhone's connection to and from the page. Keys, the code you type and SRP all stay in the page. The helper never sees them.
+
+| File | For | Run |
+|---|---|---|
+| [`pair-helper.sh`](pair-helper.sh) | Linux, a Linux VM with bridged networking, Android Termux, WSL1 (not WSL2: its NAT hides it from the LAN), macOS | `curl -fsSL https://sideinstall.github.io/pair-helper.sh \| sh`, or paste the file into a terminal. Needs `socat`. |
+| [`pair-helper.swift`](pair-helper.swift) | macOS; iPad with Swift Playgrounds | Mac: `curl -fsSLO https://sideinstall.github.io/pair-helper.swift && swift pair-helper.swift`. iPad: paste it into a new playground and run it (untested; it needs Local Network access). |
+
+Both listen on TCP 50891 for the page. The shell version also listens on 50890 for the iPhone and sends the page's raw mDNS packet to 224.0.0.251:5353. The Swift version announces through the system's Bonjour on a port the system picks. The page reaches the helper through its connection (a Wisp relay, or Tailscale with a subnet route or exit node to this network).
+
+## Build output
+
+Everything else is the output of `scripts/publish-site.sh` in the SideInstall repository (`build.txt` says which commit). Source, issues and documentation live there. Publishing moves to GitHub Actions later.
