@@ -4,8 +4,7 @@
 # Options go to the helper:
 #
 #   curl -fsSL https://sideinstall.github.io/helper.sh | sh
-#   curl -fsSL https://sideinstall.github.io/helper.sh | sh -s -- --iface eth0
-#   curl -fsSL https://sideinstall.github.io/helper.sh | sh -s -- --list
+#   curl -fsSL https://sideinstall.github.io/helper.sh | sh -s -- --page-port 50892
 set -eu
 
 base="${SIW_HELPER_BASE:-https://sideinstall.github.io/helper}"
