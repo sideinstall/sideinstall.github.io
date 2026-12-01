@@ -1,13 +1,15 @@
 #!/bin/sh
 # Sideinstall Web's pairing helper: downloads the build for this machine
-# from sideinstall.github.io and runs it (published there as helper.sh).
+# from the latest release of https://github.com/sideinstall/PairingHelper
+# and runs it. sideinstall.github.io serves this script as helper.sh.
 # Options go to the helper:
 #
 #   curl -fsSL https://sideinstall.github.io/helper.sh | sh
 #   curl -fsSL https://sideinstall.github.io/helper.sh | sh -s -- --page-port 50892
 set -eu
 
-base="${SIW_HELPER_BASE:-https://sideinstall.github.io/helper}"
+releases=https://github.com/sideinstall/PairingHelper/releases/latest/download
+base="${SIW_HELPER_BASE:-$releases}"
 os=$(uname -s)
 arch=$(uname -m)
 case "$os-$arch" in
@@ -15,12 +17,12 @@ case "$os-$arch" in
   Linux-aarch64 | Linux-arm64) file=pair-helper-linux-aarch64 ;;
   Darwin-*) file=pair-helper-macos ;;
   MINGW* | MSYS* | CYGWIN*)
-    echo "On Windows, download https://sideinstall.github.io/helper.exe and double-click it." >&2
+    echo "On Windows, download $releases/pair-helper-windows-x86_64.exe and double-click it." >&2
     exit 1
     ;;
   *)
     echo "No pair-helper build for $os $arch. On a Mac or an iPad, the Swift version works:" >&2
-    echo "  https://sideinstall.github.io/pair-helper.swift" >&2
+    echo "  https://github.com/sideinstall/PairingHelper/blob/main/swift/pair-helper.swift" >&2
     exit 1
     ;;
 esac

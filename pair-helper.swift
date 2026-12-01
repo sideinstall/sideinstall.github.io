@@ -26,8 +26,8 @@
 //
 // The page connects over TCP (an address typed in, through Tailscale or a
 // Wisp relay) or over WebRTC (UDP 50891, opened from the QR code). For WebRTC
-// this is an ICE-lite peer, as the Rust helper (SideInstall's
-// tools/pair-helper/src/rtc): its offer is in the QR code
+// this is an ICE-lite peer, as the Rust helper (src/rtc in
+// https://github.com/sideinstall/PairingHelper): its offer is in the QR code
 // ("rtc=<ufrag>.<password>.<base64url SHA-256 of the certificate>"), the page
 // answers and checks in, and the answer never has to come back. DTLS 1.2 with
 // this as the server (ECDHE-ECDSA-AES128-GCM-SHA256), then SCTP with one

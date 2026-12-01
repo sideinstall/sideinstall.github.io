@@ -1,1 +1,1 @@
-Built from sideinstall/SideInstall 848bd79 on 2026-12-01T07:14Z
+Built from sideinstall/SideInstall de7272c on 2026-12-01T07:24Z (pairing helper: sideinstall/PairingHelper 79ad0e8)
