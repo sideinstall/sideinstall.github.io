@@ -19,8 +19,8 @@ case "$os-$arch" in
     exit 1
     ;;
   *)
-    echo "No pair-helper build for $os $arch. Use the shell version (needs socat):" >&2
-    echo "  curl -fsSL https://sideinstall.github.io/pair-helper.sh | sh" >&2
+    echo "No pair-helper build for $os $arch. On a Mac or an iPad, the Swift version works:" >&2
+    echo "  https://sideinstall.github.io/pair-helper.swift" >&2
     exit 1
     ;;
 esac
