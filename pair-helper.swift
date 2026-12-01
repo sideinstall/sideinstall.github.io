@@ -47,11 +47,13 @@ PlaygroundPage.current.needsIndefiniteExecution = true
 let pagePort: UInt16 = 50891
 let serviceType = "_remotepairing-pairable-host._tcp"
 let queue = DispatchQueue(label: "sideinstall.pair-helper")
-/// The page the QR code opens ("--site URL" to change it).
+/// The page the QR code opens: "--site URL", else $SIW_SITE, else the site
+/// this copy came from (a site publishing Sideinstall Web writes itself here).
 let site: String = {
     let args = CommandLine.arguments
     if let i = args.firstIndex(of: "--site"), i + 1 < args.count { return args[i + 1] }
-    return "https://sideinstall.github.io/"
+    if let s = ProcessInfo.processInfo.environment["SIW_SITE"], s.hasPrefix("https://") || s.hasPrefix("http://") { return s }
+    return "https://sideinstall.github.io/" // published-site
 }()
 
 func say(_ text: String) {

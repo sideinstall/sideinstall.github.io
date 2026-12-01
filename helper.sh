@@ -1,7 +1,8 @@
 #!/bin/sh
 # Sideinstall Web's pairing helper: downloads the build for this machine
 # from the latest release of https://github.com/sideinstall/PairingHelper
-# and runs it. sideinstall.github.io serves this script as helper.sh.
+# and runs it. A site publishing Sideinstall Web serves this script as
+# helper.sh, with its own address below, so the QR code opens that site.
 # Options go to the helper:
 #
 #   curl -fsSL https://sideinstall.github.io/helper.sh | sh
@@ -10,6 +11,8 @@ set -eu
 
 releases=https://github.com/sideinstall/PairingHelper/releases/latest/download
 base="${SIW_HELPER_BASE:-$releases}"
+# The page the QR code opens (SideInstall's publish-site.sh fills this in).
+site="${SIW_SITE:-https://sideinstall.github.io/}" # published-site
 os=$(uname -s)
 arch=$(uname -m)
 case "$os-$arch" in
@@ -38,4 +41,6 @@ else
 fi
 chmod +x "$bin.part"
 mv "$bin.part" "$bin"
+SIW_SITE="$site"
+export SIW_SITE
 exec "$bin" "$@"
