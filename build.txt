@@ -1,1 +1,1 @@
-Built from sideinstall/SideInstall 03b2e1b on 2026-12-02T19:31Z for https://sideinstall.github.io/ (relay: sideinstall/WISPProxy 025a3da)
+Built from sideinstall/SideInstall c4bdaf0 on 2026-12-02T21:59Z for https://sideinstall.github.io/ (relay: sideinstall/WISPProxy 690b934)
